@@ -499,6 +499,23 @@ class TestErrorRules:
         f = run_rule("XD002", text)
         assert f == []
 
+    def test_unfilled_cells_are_not_errors(self):
+        # '?' is v4's unfilled cell: a square whose letter isn't known (a
+        # contest's held-back answers, a book printed without its key). Its
+        # answers have '?' in the same places.
+        text = (SIMPLE.replace("ABC\nD#E", "A?C\n?#E")
+                      .replace("~ ABC", "~ A?C").replace("~ ADF", "~ A?F"))
+        assert not {"XD002", "XD006", "XD007", "XD205"} & set(codes_emitted(text))
+
+    def test_declared_question_mark_is_still_a_rebus_key(self):
+        # v3 allowed '?' as a rebus key; declared, it reads as one.
+        text = (
+            "Title: T\nDate: 2024-01-01\nRebus: ?=ONE\n\n\n"
+            "?B\n\n\n"
+            "A1. x ~ ONEB\n"
+        )
+        assert not {"XD002", "XD006", "XD007"} & set(codes_emitted(text))
+
     def test_xd003_rebus_key_unused(self):
         text = (
             "Title: T\nDate: 2024-01-01\nRebus: 1=ONE 2=TWO\n\n\n"

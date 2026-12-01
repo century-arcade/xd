@@ -172,7 +172,7 @@ def _looks_like_grid_row(stripped: str) -> bool:
     for c in stripped:
         if c.isalpha() or c.isdigit():
             continue
-        if c in BLOCK_CHARS or c == WILDCARD_CHAR:
+        if c in BLOCK_CHARS or c in WILDCARD_CHARS:
             continue
         return False
     return True
@@ -429,7 +429,7 @@ PROFILES: Dict[str, dict] = {
                        "EDITORIAL.md, CONTRIBUTING.md)",
         "severity": {
             # EDITORIAL.md "Incomplete puzzles": puzzles without answers
-            # are welcome; unknown squares are '.'.
+            # are welcome; unknown squares are '?'.
             "XD016": Severity.INFO,
             # EDITORIAL.md Headers: Editor: gets its own header.
             "XD103": Severity.WARNING,
@@ -498,10 +498,13 @@ def finding(code: str, severity: Severity, line: int, message: str) -> Finding:
 # Helpers used by rules
 # ---------------------------------------------------------------------------
 
-# The spec calls out '#' as block, '_' as open/non-cell, '.' as wildcard.
+# The spec calls out '#' as block, '_' as open/non-cell. A cell whose letter
+# isn't known is '?' (v4's unfilled cell) or '.' (v3's empty cell). A '?'
+# declared in the Rebus header is still a rebus key (v3 allowed it): the
+# answer checks look a cell up in the rebus map before treating it as unknown.
 # Asian variants U+25A0 / U+FF3F also appear in the existing parser.
 BLOCK_CHARS = {"#", "_", "■", "＿"}
-WILDCARD_CHAR = "."
+WILDCARD_CHARS = {".", "?"}
 
 
 @dataclass
@@ -751,7 +754,7 @@ def _walk_one_answer(
                                   f"found {fragment!r}"))
         if di >= len(declared):
             return fail(("XD006", "answer too short for slot"))
-        if ch != WILDCARD_CHAR and declared[di].upper() != ch.upper():
+        if ch not in WILDCARD_CHARS and declared[di].upper() != ch.upper():
             return fail(("XD007", f"at position {di + 1}: expected "
                                   f"{ch.upper()!r}, found {declared[di]!r}"))
         return walk(ci + 1, di + 1)
@@ -790,7 +793,7 @@ def _(ctx):
     seen_pairs = set()  # de-dup to one finding per (line, char)
     for row in ctx.parsed.grid:
         for col, ch in enumerate(row.cells, 1):
-            if ch in BLOCK_CHARS or ch == WILDCARD_CHAR or ch.isalpha():
+            if ch in BLOCK_CHARS or ch in WILDCARD_CHARS or ch.isalpha():
                 continue
             if ch in rebus:
                 continue
@@ -1281,7 +1284,7 @@ def _(ctx):
         ch.isalpha() or ch.isdigit()
         for row in ctx.parsed.grid
         for ch in row.cells
-        if ch not in BLOCK_CHARS and ch != WILDCARD_CHAR
+        if ch not in BLOCK_CHARS and ch not in WILDCARD_CHARS
     )
     if not has_cell:
         yield finding("XD016", Severity.ERROR, ctx.parsed.grid[0].line,
@@ -1747,7 +1750,7 @@ def _(ctx):
     distinct = set()
     for row in ctx.parsed.grid:
         for ch in row.cells:
-            if ch in BLOCK_CHARS or ch == WILDCARD_CHAR:
+            if ch in BLOCK_CHARS or ch in WILDCARD_CHARS:
                 continue
             if ch.isalpha():
                 distinct.add(ch.upper())
@@ -2323,7 +2326,7 @@ def _expand_inline_embeds(declared, cells, grid, rebus_map):
                     break
             if not matched:
                 return None
-        elif ch == WILDCARD_CHAR:
+        elif ch in WILDCARD_CHARS:
             if di >= len(declared):
                 return None
             left_out.append(declared[di])
@@ -2389,7 +2392,7 @@ def _collapse_inline_embeds(declared, cells, grid, rebus_map, direction):
                     break
             if not matched:
                 return None
-        elif ch == WILDCARD_CHAR:
+        elif ch in WILDCARD_CHARS:
             if di >= len(declared):
                 return None
             out.append(declared[di])
