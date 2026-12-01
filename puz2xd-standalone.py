@@ -16,7 +16,7 @@ import crossword
 
 
 REBUS_SEP = " "
-UNKNOWN_CHAR = '.'
+UNKNOWN_CHAR = '?'  # xd v4's unfilled cell (v3 used '.')
 BLOCK_CHAR = '#'
 OPEN_CHAR = '_'
 EOL = '\n'

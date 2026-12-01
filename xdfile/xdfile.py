@@ -45,7 +45,7 @@ class NoShelfError(Error):
 REBUS_SEP = " "
 
 
-UNKNOWN_CHAR = '.'
+UNKNOWN_CHAR = '?'  # xd v4's unfilled cell (v3 used '.')
 BLOCK_CHAR = '#'
 OPEN_CHAR = '_'
 ASIAN_BLOCK_CHAR = '■' # U+25A0
