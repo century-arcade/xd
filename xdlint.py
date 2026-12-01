@@ -63,7 +63,7 @@ import time
 from dataclasses import dataclass, field
 from typing import Callable, Dict, Iterator, List, Optional, Tuple
 
-__version__ = "0.1.0"  # PyPI release version; see packaging/xdlint/README.md
+__version__ = "0.1.1"  # PyPI release version; see packaging/xdlint/README.md
 
 
 # ---------------------------------------------------------------------------
