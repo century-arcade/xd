@@ -388,8 +388,13 @@ What does not go in the notes:
 
 ## Incomplete puzzles
 
-- **No answers.** Unknown answer squares are `.`. **[established]** Puzzles
-  without answers are welcome; a missing answer key doesn't stop an import.
+- **No answers.** A square whose letter isn't known is `?`, xd v4's unfilled
+  cell, and an answer through it has a `?` in that place (`L?GO`, `????`).
+  **[established]** Puzzles without answers are welcome; a missing answer key
+  doesn't stop an import. Never a stand-in letter (a contest's `XXXXX`),
+  which reads as a real answer, and not `.`, which v4 makes a block. A grid
+  whose every square really holds the same thing is a solution, not a
+  placeholder, and stays as it is (BEQ #1152, every square `1=BLACK`).
 - **A missing clue** is filed as our `[XXX]` placeholder, not held back
   (30 files). **[practice]** Say in the notes what is missing. Never leave
   it blank: a blank clue means the publisher printed none (see "Clues and
@@ -397,8 +402,8 @@ What does not go in the notes:
 - **A puzzle known to exist but not found** is a stub (see
   CONTRIBUTING.md, "Stubs"). **[proposed]**
 - **Placeholder answers are filled in.** A contest puzzle released with its
-  answers withheld (WSJ's contest grids since about 2023 are redacted to a
-  single letter) gets its real answers as soon as they're known: from the
+  answers withheld (filed as `?`; WSJ's contest grids since about 2023 came
+  redacted to a single letter) gets its real answers as soon as they're known: from the
   outlet's answer release, a later copy of the puzzle, or solving it (see
   "Clues and grid"). A placeholder is never the intended final state. If
   the answers are already known when the puzzle is imported, file the

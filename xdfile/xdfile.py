@@ -45,7 +45,7 @@ class NoShelfError(Error):
 REBUS_SEP = " "
 
 
-UNKNOWN_CHAR = '.'
+UNKNOWN_CHAR = '?'  # xd v4's unfilled cell (v3 used '.')
 BLOCK_CHAR = '#'
 OPEN_CHAR = '_'
 ASIAN_BLOCK_CHAR = '■' # U+25A0
@@ -171,11 +171,14 @@ class xdfile:
         return self.grid[r][c]
 
     def is_redacted(self):
-        # True when the puzzle's letter cells are all 'X' — typically a contest
-        # puzzle published before answers were released. Useful for excluding
-        # from grid/answer/clue analysis while still counting it in metadata.
-        letters = ''.join(c for row in self.grid for c in row if c not in '#_.')
-        return bool(letters) and all(c == 'X' for c in letters)
+        # True when no square's letter is known: every one is '?' (xd v4's
+        # unfilled cell) or '.' (v3's), as in a contest whose answers were held
+        # back or a book printed without its key; or, as older files have it,
+        # every one is 'X'. Useful for excluding from grid/answer/clue analysis
+        # while still counting it in metadata.
+        cells = ''.join(c for row in self.grid for c in row if c not in '#_')
+        letters = cells.replace('.', '')
+        return bool(cells) and (set(letters) <= {'?'} or set(letters) == {'X'})
 
     def rebus(self):
         """returns rebus dict of only special (non A-Z) characters"""
