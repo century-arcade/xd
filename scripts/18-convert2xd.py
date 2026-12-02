@@ -19,6 +19,7 @@ from xdfile.utils import parse_pubid
 
 from xdfile import metadatabase as metadb
 
+from xdfile.cc42xd import parse_cc4
 from xdfile.ccxml2xd import parse_ccxml
 from xdfile.uxml2xd import parse_uxml
 from xdfile.ujson2xd import parse_ujson
@@ -86,6 +87,7 @@ def main():
         '.xml': [parse_ccxml, parse_uxml],
         '.json': [parse_ujson],
         '.puz': [parse_puz],
+        '.cc4': [parse_cc4],
         '.html': [parse_xwordinfo],
         '.pdf': [],
         '.jpg': [],
