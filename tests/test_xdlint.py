@@ -2891,5 +2891,5 @@ class TestPerFileIgnores:
 
     def test_xd901_is_in_the_catalog(self):
         _, out, _ = run_main(["--list-rules"])
-        assert any(l.startswith("XD901") and "unused-per-file-ignore" in l
-                   for l in out.splitlines())
+        assert any(line.startswith("XD901") and "unused-per-file-ignore" in line
+                   for line in out.splitlines())
