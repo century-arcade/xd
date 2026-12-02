@@ -138,9 +138,7 @@ Each convention below is marked:
     **[proposed]**
   - **An estimated date.** When the outlet gave no real date, `Date:` can
     hold an estimate, if the folder's README says how it was worked out and
-    how far off it can be. The NYT pack puzzles (`nytimes/packs/`) carry the
-    date each went into the Times's system, worked out from its Times puzzle
-    id; the pack may have gone on sale weeks or months later. **[proposed]**
+    how far off it can be. **[proposed]**
 - **`Number:`** is required for any numbered series: a newspaper, magazine or
   book number, "No. 67". **[practice]**
   - It's required even when the puzzle also has a name: "Crossword Puzzle #2:
