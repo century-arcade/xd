@@ -2637,3 +2637,259 @@ class TestNamesHelperParity:
                                     ("pzmomini", "author", None)]:
                 assert xdlint._normalize_names(value, ours, pub, role, date) \
                     == names.normalize(value, theirs, pub, role, date)
+
+
+# ---------------------------------------------------------------------------
+# .xdlint.toml: per-file ignores
+# ---------------------------------------------------------------------------
+
+# A1's answer is one letter too long for its slot: XD006.
+LONG_A1 = SIMPLE.replace("A1. First ~ ABC", "A1. First ~ ABCX")
+
+
+def _git_in(tmp_path):
+    import shutil
+    import subprocess
+    if shutil.which("git") is None:
+        pytest.skip("git not available")
+
+    def git(*a):
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t",
+                        "-c", "commit.gpgsign=false", *a],
+                       check=True, capture_output=True, cwd=tmp_path)
+    return git
+
+
+class TestPerFileIgnores:
+    ONE = """\
+        [per-file-ignores]
+        # the answer says what the puzzle means
+        "pub/2024/pub2024-01-01.xd" = ["XD006"]
+        """
+
+    def _corpus(self, root, config, files=None):
+        files = files or {"pub/2024/pub2024-01-01.xd": LONG_A1}
+        for rel, text in files.items():
+            p = root / rel
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_text(text, encoding="utf-8")
+        if config is not None:
+            (root / ".xdlint.toml").write_text(textwrap.dedent(config),
+                                               encoding="utf-8")
+        return root
+
+    def _codes(self, out):
+        return [line.split("\t")[2] for line in out.splitlines() if line]
+
+    def test_without_config_the_finding_shows(self, tmp_path):
+        root = self._corpus(tmp_path, None)
+        code, out, _ = run_main([str(root)])
+        assert code == 1 and self._codes(out) == ["XD006"]
+
+    def test_ignored_finding_is_dropped_and_counted(self, tmp_path):
+        root = self._corpus(tmp_path, self.ONE)
+        code, out, err = run_main([str(root)])
+        assert code == 0 and out == ""
+        assert ("0 finding(s) at or above 'warning' "
+                "(1 more ignored by .xdlint.toml)") in err
+
+    def test_other_files_still_report(self, tmp_path):
+        root = self._corpus(tmp_path, self.ONE, files={
+            "pub/2024/pub2024-01-01.xd": LONG_A1,
+            "pub/2024/pub2024-01-02.xd": LONG_A1})
+        _, out, _ = run_main([str(root), "--enable-only", "XD006"])
+        assert len(out.splitlines()) == 1 and "pub2024-01-02.xd" in out
+
+    def test_other_codes_still_report(self, tmp_path):
+        text = LONG_A1.replace("Date: 2024-01-01\n", "")
+        root = self._corpus(tmp_path, self.ONE,
+                            files={"pub/2024/pub2024-01-01.xd": text})
+        _, out, _ = run_main([str(root)])
+        assert self._codes(out) == ["XD106"]
+
+    @pytest.mark.parametrize("key", ["pub/*", "pub/2024/*.xd",
+                                     "pub2024-01-01.xd", "pub2024-*"])
+    def test_globs_and_bare_file_names(self, tmp_path, key):
+        root = self._corpus(tmp_path, f'[per-file-ignores]\n"{key}" = ["XD006"]\n')
+        assert run_main([str(root)])[0] == 0
+
+    def test_keys_are_relative_to_the_config(self, tmp_path):
+        # A key with a '/' must match from the config's folder, not the end.
+        root = self._corpus(tmp_path, '[per-file-ignores]\n"2024/*" = ["XD006"]\n')
+        assert run_main([str(root)])[0] == 1
+
+    def test_nearest_config_above_the_file(self, tmp_path, monkeypatch):
+        root = self._corpus(tmp_path, self.ONE)
+        monkeypatch.chdir(root / "pub")
+        assert run_main(["2024/pub2024-01-01.xd"])[0] == 0
+
+    def test_unused_entry_is_reported(self, tmp_path):
+        root = self._corpus(tmp_path, """\
+            [per-file-ignores]
+            "pub/2024/pub2024-01-01.xd" = ["XD006", "XD007"]
+            """)
+        code, out, _ = run_main([str(root)])
+        assert code == 1 and self._codes(out) == ["XD901"]
+        assert "XD007 is ignored for this file" in out
+        assert "'pub/2024/pub2024-01-01.xd'" in out
+
+    @pytest.mark.parametrize("flags", [["--no-experimental"],
+                                       ["--disable", "XD007"],
+                                       ["--disable", "XD901"]])
+    def test_unused_entry_needs_the_rule_to_have_run(self, tmp_path, flags):
+        # XD007 is experimental: when it didn't run, its silence proves nothing.
+        root = self._corpus(tmp_path, """\
+            [per-file-ignores]
+            "pub/2024/pub2024-01-01.xd" = ["XD006", "XD007"]
+            """)
+        assert run_main([str(root)] + flags)[0] == 0
+
+    def test_unused_profile_rule_without_the_profile(self, tmp_path):
+        # XD803 runs only under --profile gxd.
+        root = self._corpus(tmp_path, """\
+            [per-file-ignores]
+            "pub/2024/pub2024-01-01.xd" = ["XD006", "XD803"]
+            """)
+        assert run_main([str(root)])[0] == 0
+
+    def test_no_config_shows_everything(self, tmp_path):
+        root = self._corpus(tmp_path, self.ONE)
+        code, out, err = run_main([str(root), "--no-config"])
+        assert code == 1 and self._codes(out) == ["XD006"]
+        assert "ignored" not in err
+
+    def test_ignored_below_the_gate_isnt_counted(self, tmp_path):
+        root = self._corpus(tmp_path, self.ONE)
+        _, _, err = run_main([str(root), "--max-severity", "error"])
+        assert "ignored" not in err
+
+    @pytest.mark.parametrize("config, message", [
+        ('[per-file-ignore]\n"x.xd" = ["XD006"]\n', "unknown key"),
+        ('[per-file-ignores]\n"x.xd" = ["XD999"]\n', "unknown rule code"),
+        ('[per-file-ignores]\n"x.xd" = []\n', "list of rule codes"),
+        ('[per-file-ignores\n', ".xdlint.toml"),
+    ])
+    def test_bad_config_is_an_error(self, tmp_path, config, message):
+        root = self._corpus(tmp_path, config)
+        code, out, err = run_main([str(root)])
+        assert code == 2 and out == ""
+        assert message in err
+
+    def test_fix_leaves_ignored_codes_alone(self, tmp_path):
+        # XD201 (trailing whitespace) has a fixer; an ignore keeps it off.
+        text = SIMPLE.replace("Title: T", "Title: T  ")
+        root = self._corpus(tmp_path, '[per-file-ignores]\n"a.xd" = ["XD201"]\n',
+                            files={"a.xd": text, "b.xd": text})
+        run_main([str(root), "--fix", "-q"])
+        assert (root / "a.xd").read_text(encoding="utf-8") == text
+        assert (root / "b.xd").read_text(encoding="utf-8") == SIMPLE
+
+    def test_diff_mode_reads_config_from_head_commit(self, tmp_path, monkeypatch):
+        git = _git_in(tmp_path)
+        monkeypatch.chdir(tmp_path)
+        git("init", "-q")
+        self._corpus(tmp_path, None, files={"pub/a2024-01-01.xd": SIMPLE})
+        git("add", ".")
+        git("commit", "-q", "-m", "base")
+        self._corpus(tmp_path, '[per-file-ignores]\n"pub/a2024-01-01.xd" = ["XD006"]\n',
+                     files={"pub/a2024-01-01.xd": LONG_A1})
+        git("add", ".")
+        git("commit", "-q", "-m", "head")
+        # The working tree's copy doesn't count, only the head commit's.
+        (tmp_path / ".xdlint.toml").write_text("not toml [", encoding="utf-8")
+        code, out, err = run_main(["--base", "HEAD~1"])
+        assert code == 0 and out == ""
+        assert "(1 more ignored by .xdlint.toml)" in err
+        code, out, _ = run_main(["--base", "HEAD~1", "--no-config"])
+        assert code == 1 and self._codes(out) == ["XD006"]
+
+    def test_diff_mode_without_config(self, tmp_path, monkeypatch):
+        git = _git_in(tmp_path)
+        monkeypatch.chdir(tmp_path)
+        git("init", "-q")
+        self._corpus(tmp_path, None, files={"a2024-01-01.xd": SIMPLE})
+        git("add", ".")
+        git("commit", "-q", "-m", "base")
+        self._corpus(tmp_path, None, files={"a2024-01-01.xd": LONG_A1})
+        git("add", ".")
+        git("commit", "-q", "-m", "head")
+        code, out, _ = run_main(["--base", "HEAD~1"])
+        assert code == 1 and self._codes(out) == ["XD006"]
+
+    def test_glob_over_several_files_is_never_stale(self, tmp_path):
+        # Only one of the three files has an XD006; the glob mustn't
+        # report the other two as stale (removing it would un-ignore the one).
+        root = self._corpus(tmp_path, '[per-file-ignores]\n"pub/*" = ["XD006"]\n',
+                            files={"pub/a2024-01-01.xd": LONG_A1,
+                                   "pub/b2024-01-01.xd": SIMPLE,
+                                   "pub/c2024-01-01.xd": SIMPLE})
+        code, out, err = run_main([str(root)])
+        assert code == 0 and out == ""
+        assert "(1 more ignored by .xdlint.toml)" in err
+
+    def test_key_naming_the_file_is_checked_beside_a_glob(self, tmp_path):
+        root = self._corpus(tmp_path, """\
+            [per-file-ignores]
+            "pub/*" = ["XD007"]
+            "pub/2024/pub2024-01-01.xd" = ["XD006", "XD007"]
+            """)
+        code, out, _ = run_main([str(root)])
+        assert code == 1 and self._codes(out) == ["XD901"]
+        assert "XD007" in out and "'pub/2024/pub2024-01-01.xd'" in out
+
+    def test_no_xd901_when_the_file_has_an_error(self, tmp_path):
+        # A ragged grid (XD001) keeps XD007 from checking anything.
+        text = LONG_A1.replace("D#E\n", "D#\n")
+        root = self._corpus(tmp_path, """\
+            [per-file-ignores]
+            "pub/2024/pub2024-01-01.xd" = ["XD007"]
+            """, files={"pub/2024/pub2024-01-01.xd": text})
+        _, out, _ = run_main([str(root)])
+        assert "XD001" in self._codes(out) and "XD901" not in self._codes(out)
+
+    def test_leading_dot_slash_in_key(self, tmp_path):
+        root = self._corpus(tmp_path, """\
+            [per-file-ignores]
+            "./pub/2024/pub2024-01-01.xd" = ["XD006"]
+            """)
+        assert run_main([str(root)])[0] == 0
+
+    def test_byte_order_mark_is_fine(self, tmp_path):
+        root = self._corpus(tmp_path, None)
+        (root / ".xdlint.toml").write_bytes(
+            b"\xef\xbb\xbf" + textwrap.dedent(self.ONE).encode("utf-8"))
+        assert run_main([str(root)])[0] == 0
+
+    def test_non_utf8_config_is_a_config_error(self, tmp_path):
+        root = self._corpus(tmp_path, None)
+        (root / ".xdlint.toml").write_bytes(
+            b"# caf\xe9\n" + textwrap.dedent(self.ONE).encode("utf-8"))
+        code, out, err = run_main([str(root)])
+        assert code == 2 and out == "" and "not UTF-8" in err
+
+    def test_diff_mode_reports_keys_naming_no_file(self, tmp_path, monkeypatch):
+        git = _git_in(tmp_path)
+        monkeypatch.chdir(tmp_path)
+        git("init", "-q")
+        self._corpus(tmp_path, None, files={"pub/a2024-01-01.xd": SIMPLE})
+        git("add", ".")
+        git("commit", "-q", "-m", "base")
+        self._corpus(tmp_path, """\
+            [per-file-ignores]
+            "pub/a2024-01-01.xd" = ["XD006"]
+            "pub/typo2024-01-01.xd" = ["XD006"]
+            "pub/*.xd" = ["XD007"]
+            """, files={"pub/a2024-01-01.xd": LONG_A1})
+        git("add", ".")
+        git("commit", "-q", "-m", "head")
+        code, out, _ = run_main(["--base", "HEAD~1"])
+        assert code == 1
+        assert out.splitlines() == [
+            ".xdlint.toml\twarning\tXD901\tper-file-ignores key "
+            "'pub/typo2024-01-01.xd' names no file in HEAD; fix or remove it"]
+        assert run_main(["--base", "HEAD~1", "--disable", "XD901"])[0] == 0
+
+    def test_xd901_is_in_the_catalog(self):
+        _, out, _ = run_main(["--list-rules"])
+        assert any(line.startswith("XD901") and "unused-per-file-ignore" in line
+                   for line in out.splitlines())
