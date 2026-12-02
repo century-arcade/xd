@@ -33,7 +33,7 @@
 `gxd/publications.tsv` is maintained manually (or by a separate curated process).
 Import scripts such as `scripts/18-convert2xd.py` and `scripts/19-reshelve.py` do not automatically add/update publication rows.
 
-When introducing a new publication/pubid, add the row to `gxd/publications.tsv` before running imports for that pubid.
+When introducing a new publication/pubid, add the row to `gxd/publications.tsv` before running imports for that pubid. A pubid is 8 lowercase letters and digits at most, and shorter is better: an abbreviation (`ual`), not the name (`hemispheres`). gxd-check fails a longer one; gxd's CONTRIBUTING.md ("Publication ids") has the rules.
 
 ## How to check receipts.tsv for duplicate values
 
