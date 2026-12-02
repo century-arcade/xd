@@ -3476,12 +3476,16 @@ def apply_fixes(text: str, codes: Optional[set], unsafe_ok: bool,
 # Keys are paths or globs relative to the directory holding the file ('*'
 # may cross '/'; a key without '/' also matches a file's name alone).
 # Findings matching an entry are dropped and counted in the summary line.
-# An entry whose code no longer fires for a file it names is reported as
-# XD901, so stale entries get cleaned up. --no-config ignores the file.
+# Stale entries are reported as XD901: a code that no longer fires for the
+# file a key names (only for keys naming one file, not globs, and not when
+# the file has an error that may have kept the rule from running), and, in
+# --base mode, a key naming a file that isn't in the head commit.
+# --no-config ignores the file.
 #
-# Path mode uses the nearest .xdlint.toml at or above each linted file;
-# --base mode reads the one at the repository root in the head commit,
-# through git, so CI needs no checkout.
+# Path mode uses the nearest .xdlint.toml at or above each linted file (a
+# nested one replaces the root's); --base mode reads only the one at the
+# repository root in the head commit, through git, so CI needs no checkout.
+# Keep one config at the root and the two agree.
 
 CONFIG_NAME = ".xdlint.toml"
 CONFIG_KEYS = {"per-file-ignores"}
@@ -3489,6 +3493,17 @@ CONFIG_KEYS = {"per-file-ignores"}
 
 class ConfigError(Exception):
     pass
+
+
+def _is_glob(pattern: str) -> bool:
+    return any(c in pattern for c in "*?[")
+
+
+def _decode_config(data: bytes, path: str) -> str:
+    try:
+        return data.decode("utf-8-sig")
+    except UnicodeDecodeError as e:
+        raise ConfigError(f"{path}: not UTF-8 ({e.reason} at byte {e.start})")
 
 
 def _load_toml(text: str) -> dict:
@@ -3510,7 +3525,9 @@ class Config:
     per_file_ignores: List[Tuple[str, frozenset]]   # (pattern, codes)
 
     def ignores_for(self, relpath: str) -> Dict[str, str]:
-        """code -> the first pattern that ignores it for this file."""
+        """code -> the pattern that ignores it for this file: a key naming
+        the file itself if there is one (XD901 checks only those), else the
+        first glob."""
         relpath = relpath.replace("\\", "/")
         base = relpath.rsplit("/", 1)[-1]
         out: Dict[str, str] = {}
@@ -3518,8 +3535,15 @@ class Config:
             if fnmatch.fnmatchcase(relpath, pattern) or (
                     "/" not in pattern and fnmatch.fnmatchcase(base, pattern)):
                 for code in sorted(codes):
-                    out.setdefault(code, pattern)
+                    if code not in out or (_is_glob(out[code])
+                                           and not _is_glob(pattern)):
+                        out[code] = pattern
         return out
+
+    def literal_paths(self) -> List[str]:
+        """Keys that name one file by its path (no glob, has a '/')."""
+        return [p for p, _c in self.per_file_ignores
+                if "/" in p and not _is_glob(p)]
 
 
 def parse_config(text: str, path: str, root: str, known_codes) -> Config:
@@ -3551,7 +3575,10 @@ def parse_config(text: str, path: str, root: str, known_codes) -> Config:
         if bad:
             raise ConfigError(f"{path}: per-file-ignores {pattern!r}: unknown "
                               f"rule code(s) {', '.join(bad)}")
-        entries.append((pattern.replace("\\", "/"), frozenset(codes)))
+        key = pattern.replace("\\", "/")
+        while key.startswith("./"):
+            key = key[2:]
+        entries.append((key, frozenset(codes)))
     return Config(path=path, root=root, per_file_ignores=entries)
 
 
@@ -3572,14 +3599,24 @@ class ConfigFinder:
                 shown = os.path.relpath(candidate)
             except ValueError:  # another drive, on Windows
                 shown = candidate
-            with open(candidate, encoding="utf-8") as f:
-                cfg = parse_config(f.read(), shown.replace("\\", "/"), d,
-                                   self.known_codes)
+            shown = shown.replace("\\", "/")
+            try:
+                with open(candidate, "rb") as f:
+                    data = f.read()
+            except OSError as e:
+                raise ConfigError(f"{shown}: {e}")
+            cfg = parse_config(_decode_config(data, shown), shown, d,
+                               self.known_codes)
         else:
             parent = os.path.dirname(d)
             cfg = None if parent == d else self._for_dir(parent)
         self._by_dir[d] = cfg
         return cfg
+
+    def stale_keys(self) -> List[Tuple[str, str]]:
+        """Path mode doesn't check keys against the tree: in a sparse or
+        partial checkout every key outside it would look stale."""
+        return []
 
     def ignores_for(self, path: str) -> Tuple[Optional[Config], Dict[str, str]]:
         abspath = os.path.abspath(path)
@@ -3594,11 +3631,24 @@ class GitConfig:
     commit. Diff paths are already relative to the repository root."""
 
     def __init__(self, head: str, known_codes):
+        self.head = head
         blob = _batch_show(head, [CONFIG_NAME]).get(CONFIG_NAME)
         self.cfg = None
         if blob is not None:
-            self.cfg = parse_config(blob.decode("utf-8"),
-                                    f"{head}:{CONFIG_NAME}", "", known_codes)
+            shown = f"{head}:{CONFIG_NAME}"
+            self.cfg = parse_config(_decode_config(blob, shown), shown, "",
+                                    known_codes)
+
+    def stale_keys(self) -> List[Tuple[str, str]]:
+        """(key, message) for each key naming a file that isn't in the
+        head commit."""
+        if self.cfg is None:
+            return []
+        keys = self.cfg.literal_paths()
+        blobs = _batch_show(self.head, keys)
+        return [(k, f"per-file-ignores key {k!r} names no file in "
+                    f"{self.head}; fix or remove it")
+                for k in keys if blobs.get(k) is None]
 
     def ignores_for(self, path: str) -> Tuple[Optional[Config], Dict[str, str]]:
         if self.cfg is None:
@@ -3633,6 +3683,10 @@ def apply_ignores(ctx: "Ctx", findings, ignores: Dict[str, str],
         return kept, dropped
     if "XD901" in ignores:
         return kept, dropped
+    # An error (a broken grid, say) can keep a rule from finding anything;
+    # its silence then says nothing about the entry.
+    if any(f.severity is Severity.ERROR for f in findings):
+        return kept, dropped
     parser_codes = {c for (c, _s, _n) in PARSER_LEVEL_FINDINGS}
     for code in sorted(ignores):
         if code in fired:
@@ -3640,6 +3694,10 @@ def apply_ignores(ctx: "Ctx", findings, ignores: Dict[str, str],
         if active_codes is not None and code not in active_codes:
             continue
         if code not in parser_codes and not rule_applies(code, ctx):
+            continue
+        # A glob covers files the code never fired on; only a key naming
+        # this file can be stale for it.
+        if _is_glob(ignores[code]):
             continue
         kept.append(finding(
             "XD901", Severity.WARNING, 0,
@@ -4240,6 +4298,14 @@ def _run_lint(args, total, source, active, configs):
     gate_hit = 0
     suppressed = 0
     progress = _Progress(total, _progress_enabled(args.progress))
+
+    if configs is not None and (active is None or "XD901" in active):
+        for _key, message in configs.stale_keys():
+            f = finding("XD901", Severity.WARNING, 0, message)
+            if f.severity.rank >= gate_rank:
+                print(format_finding(CONFIG_NAME, f))
+                findings_total += 1
+                gate_hit += 1
 
     for path, ctx in source:
         checked += 1

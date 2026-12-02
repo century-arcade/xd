@@ -41,13 +41,19 @@ work. Say why next to each entry:
 
 Keys are paths or globs relative to the folder holding `.xdlint.toml` (`*`
 may cross `/`; a key without `/` also matches a file name on its own).
-Matching findings are dropped, and the summary line counts them. If a code
-listed for a file no longer fires there, xdlint reports XD901, so stale
-entries get removed. When linting paths, xdlint uses the nearest
-`.xdlint.toml` at or above each file. With `--base`, it reads the one at the
-repository root in the head commit, so it needs no checkout.
-`--no-config` ignores the file and shows every finding. Reading it needs
-Python 3.11, or the `tomli` package on 3.10.
+Matching findings are dropped, and the summary line counts them.
+
+xdlint reports stale entries as XD901, so they get removed:
+- a key that names one file (no glob) lists a code that no longer fires
+  there, unless the file has an error that may have stopped the rule;
+- with `--base`, a key names a file that isn't in the head commit.
+
+When linting paths, xdlint uses the nearest `.xdlint.toml` at or above each
+file, and a nested one replaces the root's. With `--base`, it reads only the
+one at the repository root in the head commit, so it needs no checkout.
+Keep one config at the root and the two agree. `--no-config` ignores the
+file and shows every finding. Reading it needs Python 3.11, or the `tomli`
+package on 3.10.
 
 The .xd format is specified at
 [century-arcade/xdformat](https://github.com/century-arcade/xdformat).
