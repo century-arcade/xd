@@ -11,7 +11,8 @@ than guessing.
 All integers are little-endian. A string is a u32 length and that many cp1252
 bytes.
 
-  0x00  a5 44 ef 01 04 00 00 00   signature (the 4 is taken to be the version)
+  0x00  a5 44 ef 01               signature
+  0x04  u32 4                     taken to be the version; only 4 is read
   0x08  u32 4                     meaning unknown
   0x0c  u32 width
   0x10  u32 height
@@ -36,18 +37,21 @@ A cell:
   u8    attr    1: block (even when char still holds a letter, left over from
                 before the square was blacked out); 0: letter; nothing else seen
   2 zero bytes
-  u8    mask    2 if an across clue follows, 1 if a down clue does (redundant
-                with flags)
+  u8    mask    2 if an across clue follows, 1 if a down clue does (flags bits
+                0 and 1, swapped)
   if flags bit 2, a 14-byte colour record:
         00 00 00 ff ff ff 1f 00 00 00 20 00 00 00
         (perhaps Delphi's clNone and clDefault colours). Every record seen
         is exactly this; it marks nothing visible in the puzzle and is ignored.
+        Any other record, most likely a circle or shading, is an error.
   then for each clue that starts here, across first:
         u8 kind (1: plain text, 0: RTF), string clue, string enumeration
         (the entry's length, "5" or "3,4"), u32 0, u8 0
 
-Clues stored as RTF keep their bold and italic runs as xd markup ({*bold*},
-{/italic/}); other formatting is dropped.
+Clues stored as RTF keep their bold, italic and underlined runs as xd markup
+({*bold*}, {/italic/}, {_underlined_}); typographic characters (\\rquote,
+\\emdash, \\uN ...) become text; fonts, sizes, colours and paragraph layout are
+dropped. Any other RTF control word is an error.
 """
 
 import re
@@ -58,7 +62,8 @@ from xdfile.utils import warn
 from xdfile.ccxml2xd import TYPOGRAPHY_FLATTEN
 
 
-SIGNATURE = b'\xa5\x44\xef\x01\x04\x00\x00\x00'
+MAGIC = b'\xa5\x44\xef\x01'
+VERSION = 4
 STRINGS_MARK = b'\x0c\x00\x00\x00' + bytes(8)
 COLOUR_RECORD_LEN = 14
 NO_COLOUR = bytes(3) + b'\xff\xff\xff\x1f' + b'\x00\x00\x00\x20' + bytes(3)
@@ -113,43 +118,51 @@ class _Reader:
 
 
 def is_cc4(data):
-    return data[:len(SIGNATURE)] == SIGNATURE
+    """A Crossword Compiler binary file, of any version."""
+    return data[:len(MAGIC)] == MAGIC
 
 
 def read_cc4(data):
     """The parts of a .CC4 file: dict with width, height, strings (the five
     puzzle strings, in file order), fonts, and cells (row by row; each a dict
     with flags, letter (None for a block), stale (a leftover letter in a
-    block), colour (the colour record's bytes, or None) and clues (a list of
-    (direction, text, enumeration), RTF already turned into xd markup))."""
+    block) and clues (a list of (direction, text, enumeration), RTF already
+    turned into xd markup))."""
     if not is_cc4(data):
-        raise CC4Error("not a Crossword Compiler 4 file")
-    r = _Reader(data, 0x0c)
+        raise CC4Error("not a Crossword Compiler file")
+    r = _Reader(data, len(MAGIC))
+    version = r.u32()
+    if version != VERSION:
+        raise CC4Error("Crossword Compiler file version %d; only %d is known" % (version, VERSION))
+    r.u32()
     width, height = r.u32(), r.u32()
     if not (0 < width <= MAX_SIDE and 0 < height <= MAX_SIDE):
         raise CC4Error("grid size %dx%d" % (width, height))
 
     # The settings before the puzzle's strings vary in length and aren't read;
     # find the strings by their marker. Should the marker's bytes also occur
-    # inside the settings, the first place whose strings and font table read
-    # cleanly wins.
+    # inside the settings, the first place from which the rest of the file
+    # reads cleanly, to its last byte, wins.
     errors = []
-    start = data.find(STRINGS_MARK, 0x14)
+    start = data.find(STRINGS_MARK, r.pos)
     while start >= 0:
-        r = _Reader(data, start + len(STRINGS_MARK))
         try:
-            strings = [r.string() for _ in range(5)]
-            nfonts = r.u32()
-            if nfonts > MAX_FONTS:
-                raise CC4Error("%d fonts" % nfonts)
-            fonts = [r.string() for _ in range(nfonts)]
-            break
+            return _read_from(data, start + len(STRINGS_MARK), width, height)
         except CC4Error as e:
-            errors.append("0x%x: %s" % (start, e))
-            start = data.find(STRINGS_MARK, start + 1)
-    else:
-        raise CC4Error("no puzzle strings found" + (" (%s)" % "; ".join(errors) if errors else ""))
+            errors.append("from the marker at 0x%x: %s" % (start, e))
+        start = data.find(STRINGS_MARK, start + 1)
+    if not errors:
+        raise CC4Error("no puzzle strings found")
+    raise CC4Error("; ".join(errors))
 
+
+def _read_from(data, pos, width, height):
+    r = _Reader(data, pos)
+    strings = [r.string() for _ in range(5)]
+    nfonts = r.u32()
+    if nfonts > MAX_FONTS:
+        raise CC4Error("%d fonts" % nfonts)
+    fonts = [r.string() for _ in range(nfonts)]
     cells = [_read_cell(r) for _ in range(width * height)]
     tail = data[r.pos:]
     if tail != bytes(4):
@@ -162,11 +175,13 @@ def _read_cell(r):
     flags = r.u16()
     char, attr = r.u8(), r.u8()
     pad = r.raw(2)
-    r.u8()  # mask: which clues follow, the same as flags bits 0-1
+    mask = r.u8()
     if flags & ~7:
         raise CC4Error("cell at 0x%x: unknown flags 0x%x" % (at, flags))
     if pad != bytes(2):
         raise CC4Error("cell at 0x%x: bytes 4-5 are %s, not zero" % (at, pad.hex()))
+    if mask != ((flags & 1) << 1 | (flags & 2) >> 1):
+        raise CC4Error("cell at 0x%x: mask %d doesn't match flags 0x%x" % (at, mask, flags))
     if attr == 1:
         letter = None
         stale = chr(char) if 65 <= char <= 90 else None
@@ -179,7 +194,11 @@ def _read_cell(r):
     else:
         raise CC4Error("cell at 0x%x: unknown attr %d" % (at, attr))
 
-    colour = r.raw(COLOUR_RECORD_LEN) if flags & 4 else None
+    if flags & 4:
+        colour = r.raw(COLOUR_RECORD_LEN)
+        if colour != NO_COLOUR:
+            raise CC4Error("cell at 0x%x: colour record %s, not the blank one; "
+                           "perhaps a circle or shading, which this reader doesn't know" % (at, colour.hex()))
 
     clues = []
     for bit, direction in ((1, 'A'), (2, 'D')):
@@ -191,82 +210,122 @@ def _read_cell(r):
             raise CC4Error("clue at 0x%x: unknown kind %d" % (cat, kind))
         text = r.string()
         if kind == 0:
-            text = rtf_to_markup(text)
+            try:
+                text = rtf_to_markup(text)
+            except CC4Error as e:
+                raise CC4Error("clue at 0x%x: %s" % (cat, e))
         enumeration = r.string()
         if r.u32() != 0 or r.u8() != 0:
             raise CC4Error("clue at 0x%x: trailer is not zero" % cat)
         clues.append((direction, text, enumeration))
 
-    return dict(flags=flags, letter=letter, stale=stale, colour=colour, clues=clues)
+    return dict(flags=flags, letter=letter, stale=stale, clues=clues)
 
 
 # RTF groups whose text is not part of the clue
 RTF_SKIP_GROUPS = ('fonttbl', 'colortbl', 'stylesheet', 'info', 'pict', '*')
-RTF_TOKEN = re.compile(r"\\([a-z]+)(-?\d+)? ?|\\'([0-9a-fA-F]{2})|\\(.)|([{}])|[\r\n]+|([^\\{}\r\n]+)")
+# control words that only set fonts, sizes, colours, languages or paragraph layout
+RTF_IGNORED = {
+    'rtf', 'ansi', 'ansicpg', 'mac', 'pc', 'pca', 'deff', 'deflang', 'deflangfe',
+    'lang', 'langfe', 'langnp', 'pard', 'f', 'fs', 'cf', 'cb', 'highlight',
+    'ql', 'qr', 'qc', 'qj', 'li', 'ri', 'fi', 'sa', 'sb', 'sl', 'slmult',
+    'nowidctlpar', 'widctlpar', 'viewkind', 'nosupersub', 'red', 'green', 'blue',
+}
+RTF_CHARS = {
+    'lquote': '\u2018', 'rquote': '\u2019', 'ldblquote': '\u201c', 'rdblquote': '\u201d',
+    'emdash': '\u2014', 'endash': '\u2013', 'bullet': '\u2022', 'emspace': ' ', 'enspace': ' ',
+    'par': ' ', 'line': ' ', 'tab': ' ',
+}
+RTF_STYLES = {'b': '*', 'i': '/', 'ul': '_'}
+RTF_SYMBOLS = {'~': '\xa0', '-': '', '_': '-', '\\': '\\', '{': '{', '}': '}'}
+RTF_TOKEN = re.compile(r"\\([a-zA-Z]+)(-?\d+)? ?|\\'([0-9a-fA-F]{2})|\\(.)|([{}])|[\r\n]+|([^\\{}\r\n]+)")
 
 
 def rtf_to_markup(rtf):
-    r"""Plain text of an RTF clue, with bold and italic runs as xd markup."""
-    runs = []            # [text, bold, italic]
-    bold = italic = False
-    stack = []           # (bold, italic, skipping) at each open group
+    r"""Plain text of an RTF clue, with bold, italic and underlined runs as xd
+    markup. Raises CC4Error on a control word it doesn't know."""
+    runs = []              # [text, styles]
+    styles = frozenset()
+    uc = 1                 # characters that stand in for each \uN
+    skip_chars = 0         # fallback characters still to drop after a \uN
+    stack = []             # (styles, uc, skipping) at each open group
     skipping = False
-    group_start = False  # just after '{', where a destination word may come
+    group_start = False    # just after '{', where a destination word may come
+
+    def add(text):
+        nonlocal skip_chars
+        if skip_chars:
+            dropped = min(skip_chars, len(text))
+            text, skip_chars = text[dropped:], skip_chars - dropped
+        if not text:
+            return
+        if runs and runs[-1][1] == styles:
+            runs[-1][0] += text
+        else:
+            runs.append([text, styles])
+
     for m in RTF_TOKEN.finditer(rtf):
         word, param, hexbyte, sym, brace, text = m.groups()
+        at_start, group_start = group_start, False
         if brace == '{':
-            stack.append((bold, italic, skipping))
+            stack.append((styles, uc, skipping))
             group_start = True
             continue
         if brace == '}':
             if stack:
-                bold, italic, skipping = stack.pop()
-            group_start = False
+                styles, uc, skipping = stack.pop()
+            skip_chars = 0
             continue
-        at_start, group_start = group_start, False
         if word or sym == '*':
             name = word or '*'
             if at_start and name in RTF_SKIP_GROUPS:
                 skipping = True
-            if skipping:
+            if skipping or name == '*':
                 continue
             on = param != '0'
             if name == 'plain':
-                bold = italic = False
-            elif name == 'b':
-                bold = on
-            elif name == 'i':
-                italic = on
-            elif name in ('par', 'line', 'tab'):
-                _add(runs, ' ', bold, italic)
+                styles = frozenset()
+            elif name in RTF_STYLES:
+                styles = styles | {name} if on else styles - {name}
+            elif name == 'ulnone':
+                styles = styles - {'ul'}
+            elif name == 'uc':
+                uc = int(param or 1)
+            elif name == 'u':
+                n = int(param or 0)
+                add(chr(n + 65536 if n < 0 else n))
+                skip_chars = uc
+            elif name in RTF_CHARS:
+                add(RTF_CHARS[name])
+            elif name not in RTF_IGNORED:
+                raise CC4Error("RTF control word \\%s is not handled" % name)
             continue
         if skipping:
             continue
         if hexbyte:
-            _add(runs, bytes([int(hexbyte, 16)]).decode('cp1252', 'replace'), bold, italic)
+            try:
+                add(bytes([int(hexbyte, 16)]).decode('cp1252'))
+            except UnicodeDecodeError:
+                raise CC4Error("RTF character \\'%s is not cp1252" % hexbyte)
         elif sym:
-            _add(runs, {'~': '\xa0', '-': '', '_': '-'}.get(sym, sym), bold, italic)
+            if sym not in RTF_SYMBOLS:
+                raise CC4Error("RTF control symbol \\%s is not handled" % sym)
+            add(RTF_SYMBOLS[sym])
         elif text:
-            _add(runs, text, bold, italic)
+            add(text)
 
     out = []
-    for text, b, i in runs:
+    for text, run_styles in runs:
         lead = text[:len(text) - len(text.lstrip())]
         trail = text[len(text.rstrip()):]
         core = text.strip()
-        if core and b:
-            core = '{*' + core + '*}'
-        if core and i:
-            core = '{/' + core + '/}'
+        if core:
+            for style in ('ul', 'b', 'i'):
+                if style in run_styles:
+                    mark = RTF_STYLES[style]
+                    core = '{' + mark + core + mark + '}'
         out.append(lead + core + trail if core else text)
     return ''.join(out).strip()
-
-
-def _add(runs, text, bold, italic):
-    if runs and runs[-1][1] == bold and runs[-1][2] == italic:
-        runs[-1][0] += text
-    else:
-        runs.append([text, bold, italic])
 
 
 def _flatten(s):
@@ -301,9 +360,6 @@ def parse_cc4(data, filename):
     stale = sum(1 for c in cells if c['stale'])
     if stale:
         warn("%s: %d blocks still hold a letter; dropped" % (filename, stale))
-    odd_colours = set(c['colour'].hex() for c in cells if c['colour'] and c['colour'] != NO_COLOUR)
-    if odd_colours:
-        warn("%s: unseen colour records ignored: %s" % (filename, ", ".join(sorted(odd_colours))))
 
     def open_(y, x):
         return 0 <= y < h and 0 <= x < w and grid[y][x]['letter'] is not None
