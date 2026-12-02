@@ -136,7 +136,7 @@ Each convention below is marked:
   - **A reprint** labeled "originally published ..." keeps that line in its
     notes and is not filed a second time under the original date.
     **[proposed]**
-  - **An estimated date.** When the outlet gave no real date, `Date:` can
+  - **An estimated date.** When the outlet gives no real date, `Date:` can
     hold an estimate, if the folder's README says how it was worked out and
     how far off it can be. **[proposed]**
 - **`Number:`** is required for any numbered series: a newspaper, magazine or
