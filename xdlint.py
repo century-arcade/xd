@@ -40,6 +40,16 @@ Rule selection:
     --disable XD###[,XD###...]
     --enable-only XD###[,XD###...]
 
+Config file (.xdlint.toml, at the corpus root):
+    [per-file-ignores]
+    # why these are accepted for this file
+    "avclub/2014/avc2014-05-07.xd" = ["XD006", "XD007"]
+    Keys are paths or globs relative to the config's folder. Matching
+    findings are dropped and counted in the summary line; a code that no
+    longer fires for a file it names is reported (XD901). Path mode uses
+    the nearest .xdlint.toml at or above each file; --base reads the one at
+    the repository root in the head commit. --no-config ignores it.
+
 Add a new rule:
     @rule("XD###", Severity.WARNING, "rule-name")
     def _(ctx):
@@ -53,6 +63,7 @@ import argparse
 import datetime
 import difflib
 import enum
+import fnmatch
 import html
 import os
 import re
@@ -63,7 +74,7 @@ import time
 from dataclasses import dataclass, field
 from typing import Callable, Dict, Iterator, List, Optional, Tuple
 
-__version__ = "0.1.1"  # PyPI release version; see packaging/xdlint/README.md
+__version__ = "0.2.0"  # PyPI release version; see packaging/xdlint/README.md
 
 
 # ---------------------------------------------------------------------------
@@ -3452,6 +3463,192 @@ def apply_fixes(text: str, codes: Optional[set], unsafe_ok: bool,
 
 
 # ---------------------------------------------------------------------------
+# Config file: per-file ignores
+# ---------------------------------------------------------------------------
+# A corpus can keep a .xdlint.toml at its root that names findings it knows
+# about and accepts for particular files, the way ruff's and flake8's
+# per-file-ignores do:
+#
+#     [per-file-ignores]
+#     # every T is left out of the grid (tricky.tsv)
+#     "avclub/2014/avc2014-05-07.xd" = ["XD006", "XD007"]
+#
+# Keys are paths or globs relative to the directory holding the file ('*'
+# may cross '/'; a key without '/' also matches a file's name alone).
+# Findings matching an entry are dropped and counted in the summary line.
+# An entry whose code no longer fires for a file it names is reported as
+# XD901, so stale entries get cleaned up. --no-config ignores the file.
+#
+# Path mode uses the nearest .xdlint.toml at or above each linted file;
+# --base mode reads the one at the repository root in the head commit,
+# through git, so CI needs no checkout.
+
+CONFIG_NAME = ".xdlint.toml"
+CONFIG_KEYS = {"per-file-ignores"}
+
+
+class ConfigError(Exception):
+    pass
+
+
+def _load_toml(text: str) -> dict:
+    try:
+        import tomllib  # Python 3.11+
+    except ImportError:  # pragma: no cover - 3.10
+        try:
+            import tomli as tomllib
+        except ImportError:
+            raise ConfigError(f"reading {CONFIG_NAME} needs Python 3.11+ "
+                              f"(or the tomli package)")
+    return tomllib.loads(text)
+
+
+@dataclass
+class Config:
+    path: str        # where it was read from, for messages
+    root: str        # directory the keys are relative to ('' = repo root)
+    per_file_ignores: List[Tuple[str, frozenset]]   # (pattern, codes)
+
+    def ignores_for(self, relpath: str) -> Dict[str, str]:
+        """code -> the first pattern that ignores it for this file."""
+        relpath = relpath.replace("\\", "/")
+        base = relpath.rsplit("/", 1)[-1]
+        out: Dict[str, str] = {}
+        for pattern, codes in self.per_file_ignores:
+            if fnmatch.fnmatchcase(relpath, pattern) or (
+                    "/" not in pattern and fnmatch.fnmatchcase(base, pattern)):
+                for code in sorted(codes):
+                    out.setdefault(code, pattern)
+        return out
+
+
+def parse_config(text: str, path: str, root: str, known_codes) -> Config:
+    """Read a .xdlint.toml. Unknown keys and unknown rule codes are errors,
+    so a typo can't silently ignore nothing."""
+    try:
+        data = _load_toml(text)
+    except ConfigError:
+        raise
+    except Exception as e:
+        raise ConfigError(f"{path}: {e}")
+    unknown = sorted(set(data) - CONFIG_KEYS)
+    if unknown:
+        raise ConfigError(f"{path}: unknown key(s) {', '.join(unknown)} "
+                          f"(known: {', '.join(sorted(CONFIG_KEYS))})")
+    table = data.get("per-file-ignores", {})
+    if not isinstance(table, dict):
+        raise ConfigError(f"{path}: per-file-ignores must be a table")
+    entries = []
+    for pattern, codes in table.items():
+        if isinstance(codes, str):
+            codes = [codes]
+        if not (isinstance(codes, list) and codes
+                and all(isinstance(c, str) for c in codes)):
+            raise ConfigError(f"{path}: per-file-ignores {pattern!r}: give a "
+                              f"list of rule codes, e.g. [\"XD006\"]")
+        codes = [c.strip() for c in codes]
+        bad = sorted(set(codes) - set(known_codes))
+        if bad:
+            raise ConfigError(f"{path}: per-file-ignores {pattern!r}: unknown "
+                              f"rule code(s) {', '.join(bad)}")
+        entries.append((pattern.replace("\\", "/"), frozenset(codes)))
+    return Config(path=path, root=root, per_file_ignores=entries)
+
+
+class ConfigFinder:
+    """Path mode: the nearest .xdlint.toml at or above each file's folder,
+    cached per folder."""
+
+    def __init__(self, known_codes):
+        self.known_codes = known_codes
+        self._by_dir: Dict[str, Optional[Config]] = {}
+
+    def _for_dir(self, d: str) -> Optional[Config]:
+        if d in self._by_dir:
+            return self._by_dir[d]
+        candidate = os.path.join(d, CONFIG_NAME)
+        if os.path.isfile(candidate):
+            try:
+                shown = os.path.relpath(candidate)
+            except ValueError:  # another drive, on Windows
+                shown = candidate
+            with open(candidate, encoding="utf-8") as f:
+                cfg = parse_config(f.read(), shown.replace("\\", "/"), d,
+                                   self.known_codes)
+        else:
+            parent = os.path.dirname(d)
+            cfg = None if parent == d else self._for_dir(parent)
+        self._by_dir[d] = cfg
+        return cfg
+
+    def ignores_for(self, path: str) -> Tuple[Optional[Config], Dict[str, str]]:
+        abspath = os.path.abspath(path)
+        cfg = self._for_dir(os.path.dirname(abspath))
+        if cfg is None:
+            return None, {}
+        return cfg, cfg.ignores_for(os.path.relpath(abspath, cfg.root))
+
+
+class GitConfig:
+    """--base mode: the .xdlint.toml at the repository root in the head
+    commit. Diff paths are already relative to the repository root."""
+
+    def __init__(self, head: str, known_codes):
+        blob = _batch_show(head, [CONFIG_NAME]).get(CONFIG_NAME)
+        self.cfg = None
+        if blob is not None:
+            self.cfg = parse_config(blob.decode("utf-8"),
+                                    f"{head}:{CONFIG_NAME}", "", known_codes)
+
+    def ignores_for(self, path: str) -> Tuple[Optional[Config], Dict[str, str]]:
+        if self.cfg is None:
+            return None, {}
+        return self.cfg, self.cfg.ignores_for(path)
+
+
+@rule("XD901", Severity.WARNING, "unused-per-file-ignore")
+def _(ctx):
+    """An .xdlint.toml per-file-ignores entry names a code that no longer
+    fires for this file: remove it from the config. The driver emits it
+    (apply_ignores), since only it sees both the file's findings and its
+    ignores; registering it here puts the code in the catalog, so
+    --disable and --list-rules know it."""
+    return iter(())
+
+
+def apply_ignores(ctx: "Ctx", findings, ignores: Dict[str, str],
+                  cfg: Optional[Config], active_codes):
+    """Drop the findings a per-file ignore covers. Returns (kept, dropped).
+    Adds an XD901 to kept for each ignored code that didn't fire, when its
+    rule actually ran on this file."""
+    findings = list(findings)
+    if not ignores:
+        return findings, []
+    kept, dropped = [], []
+    fired = set()
+    for f in findings:
+        fired.add(f.code)
+        (dropped if f.code in ignores else kept).append(f)
+    if active_codes is not None and "XD901" not in active_codes:
+        return kept, dropped
+    if "XD901" in ignores:
+        return kept, dropped
+    parser_codes = {c for (c, _s, _n) in PARSER_LEVEL_FINDINGS}
+    for code in sorted(ignores):
+        if code in fired:
+            continue
+        if active_codes is not None and code not in active_codes:
+            continue
+        if code not in parser_codes and not rule_applies(code, ctx):
+            continue
+        kept.append(finding(
+            "XD901", Severity.WARNING, 0,
+            f"{code} is ignored for this file by {cfg.path} "
+            f"({ignores[code]!r}) but no longer fires; remove it"))
+    return kept, dropped
+
+
+# ---------------------------------------------------------------------------
 # Driver: source of (path, ctx) pairs
 # ---------------------------------------------------------------------------
 
@@ -3711,9 +3908,10 @@ def format_finding(path, f: Finding) -> str:
     return f"{loc}\t{f.severity.value}\t{f.code}\t{f.message}"
 
 
-def _run_fix_mode(args, total, source, active_codes):
+def _run_fix_mode(args, total, source, active_codes, configs=None):
     """Apply fixers per file, then re-lint and report what's left.
-    With --diff, print diffs to stdout and skip writing."""
+    With --diff, print diffs to stdout and skip writing. A code that
+    .xdlint.toml ignores for a file is neither fixed nor reported there."""
     fix_codes = {c for c in FIXERS
                  if RULE_PROFILE.get(c) in (None, args.profile)}
     if active_codes is not None:
@@ -3724,12 +3922,14 @@ def _run_fix_mode(args, total, source, active_codes):
     total_fixes = 0
     findings_total = 0
     gate_hit = 0
+    suppressed = 0
     gate_rank = Severity(args.max_severity).rank
     progress = _Progress(total, _progress_enabled(args.progress))
 
     for path, ctx in source:
         files_seen += 1
         progress.tick(path)
+        cfg, ignores = configs.ignores_for(path) if configs else (None, {})
 
         # If the file has decode errors, skip — the in-memory text already
         # has U+FFFD replacements and writing it back would lose bytes.
@@ -3739,7 +3939,8 @@ def _run_fix_mode(args, total, source, active_codes):
             _SLOT_CACHE.pop(id(ctx), None)
             continue
 
-        new_text, counts = apply_fixes(ctx.text, fix_codes, args.unsafe_fixes,
+        new_text, counts = apply_fixes(ctx.text, fix_codes - set(ignores),
+                                       args.unsafe_fixes,
                                        profile=args.profile, path=path)
         changed = new_text != ctx.text
 
@@ -3769,7 +3970,12 @@ def _run_fix_mode(args, total, source, active_codes):
                                 profile=ctx.profile, is_new=ctx.is_new)
             else:
                 fixed_ctx = ctx
-            for f in run_checks(fixed_ctx, active_codes):
+            kept, dropped = apply_ignores(
+                fixed_ctx, run_checks(fixed_ctx, active_codes), ignores, cfg,
+                active_codes)
+            suppressed += sum(1 for f in dropped
+                              if f.severity.rank >= gate_rank)
+            for f in kept:
                 if f.severity.rank < gate_rank:
                     continue
                 print(format_finding(path, f))
@@ -3791,7 +3997,8 @@ def _run_fix_mode(args, total, source, active_codes):
     if not args.quiet:
         print(f"\nfixed {total_fixes} issue(s) in {files_changed} of "
               f"{files_seen} file(s); {findings_total} remaining finding(s), "
-              f"{gate_hit} at or above '{args.max_severity}'", file=sys.stderr)
+              f"{gate_hit} at or above '{args.max_severity}'"
+              f"{_ignored_summary(suppressed)}", file=sys.stderr)
     return 1 if gate_hit > 0 else 0
 
 
@@ -3834,6 +4041,9 @@ def main():
                          "adjusts some severities and enables the "
                          "profile's own rules (gxd: XD8xx; see "
                          "--list-rules --profile gxd)")
+    ap.add_argument("--no-config", action="store_true",
+                    help=f"ignore {CONFIG_NAME} and report every finding, "
+                         f"those its per-file-ignores would drop included")
     ap.add_argument("--new-imports", action="store_true",
                     help="path mode: treat every file as a new import, so "
                          "rules for new imports only (XD809, XD810) run too. "
@@ -4002,19 +4212,43 @@ def main():
     else:
         ap.error("give --base for git-diff mode, or explicit .xd paths")
 
-    if args.fix:
-        return _run_fix_mode(args, total, source, active)
+    # Per-file ignores from .xdlint.toml (see "Config file" above).
+    try:
+        if args.no_config:
+            configs = None
+        elif args.base:
+            configs = GitConfig(args.head, known_codes)
+        else:
+            configs = ConfigFinder(known_codes)
+        if args.fix:
+            return _run_fix_mode(args, total, source, active, configs)
+        return _run_lint(args, total, source, active, configs)
+    except ConfigError as e:
+        print(f"xdlint: error: {e}", file=sys.stderr)
+        return 2
 
+
+def _ignored_summary(suppressed: int) -> str:
+    return (f" ({suppressed} more ignored by {CONFIG_NAME})"
+            if suppressed else "")
+
+
+def _run_lint(args, total, source, active, configs):
     gate_rank = Severity(args.max_severity).rank
     checked = 0
     findings_total = 0
     gate_hit = 0
+    suppressed = 0
     progress = _Progress(total, _progress_enabled(args.progress))
 
     for path, ctx in source:
         checked += 1
         progress.tick(path)
-        for f in run_checks(ctx, active):
+        cfg, ignores = configs.ignores_for(path) if configs else (None, {})
+        kept, dropped = apply_ignores(ctx, run_checks(ctx, active), ignores,
+                                      cfg, active)
+        suppressed += sum(1 for f in dropped if f.severity.rank >= gate_rank)
+        for f in kept:
             if f.severity.rank < gate_rank:
                 continue
             print(format_finding(path, f))
@@ -4029,7 +4263,8 @@ def main():
 
     if not args.quiet:
         print(f"\nchecked {checked} file(s), {findings_total} finding(s) "
-              f"at or above '{args.max_severity}'", file=sys.stderr)
+              f"at or above '{args.max_severity}'"
+              f"{_ignored_summary(suppressed)}", file=sys.stderr)
     return 1 if gate_hit > 0 else 0
 
 
