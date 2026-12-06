@@ -47,13 +47,13 @@ CASES = [
     ("don\xe2\x80\x99t", "don't"),
 
     # ---- Em dash (cp1252 0x97) ----
-    # gxd/avclub/2013/avc2013-07-03.xd:73
+    # gxd/avcx/2013/avc2013-07-03.xd:73
     ("Eja\x97wait", "Eja—wait"),
 
     # ---- Latin-1 misread of UTF-8 (XD009-class) ----
     # gxd/crossynergy/2015/cs2015-03-04.xd:73 — should be tête
     ("\"___ t\xc3\xaate\" lyric", "\"___ tête\" lyric"),
-    # gxd/avclub/2016/avc2016-05-25.xd:71 — Ingénue
+    # gxd/avcx/2016/avc2016-05-25.xd:71 — Ingénue
     ("Ing\xc3\xa9nue", "Ingénue"),
     # Multiple in one line
     ("M\xc3\xa1laga and Caf\xc3\xa9", "Málaga and Café"),

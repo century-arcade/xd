@@ -147,7 +147,7 @@ def _xd(headers, filename):
 
 def test_xdid_of_a_corpus_file_is_its_filename():
     # the same-date suffix is part of the id
-    assert ids.xdid(_xd('Date: 2014-12-24\n', 'avclub/2014/avc2014-12-24a.xd')) == 'avc2014-12-24a'
+    assert ids.xdid(_xd('Date: 2014-12-24\n', 'avcx/2014/avc2014-12-24a.xd')) == 'avc2014-12-24a'
     # a dated file that also has a Number header keeps its dated id
     assert ids.xdid(_xd('Number: 303\nDate: 2003-03-02\n', 'mm2003-03-02.xd')) == 'mm2003-03-02'
     # the number keeps the width the file has
