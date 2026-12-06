@@ -43,7 +43,7 @@ Rule selection:
 Config file (.xdlint.toml, at the corpus root):
     [per-file-ignores]
     # why these are accepted for this file
-    "avclub/2014/avc2014-05-07.xd" = ["XD006", "XD007"]
+    "avcx/2014/avc2014-05-07.xd" = ["XD006", "XD007"]
     Keys are paths or globs relative to the config's folder. Matching
     findings are dropped and counted in the summary line; a code that no
     longer fires for a file it names is reported (XD901). Path mode uses
@@ -3471,7 +3471,7 @@ def apply_fixes(text: str, codes: Optional[set], unsafe_ok: bool,
 #
 #     [per-file-ignores]
 #     # every T is left out of the grid (tricky.tsv)
-#     "avclub/2014/avc2014-05-07.xd" = ["XD006", "XD007"]
+#     "avcx/2014/avc2014-05-07.xd" = ["XD006", "XD007"]
 #
 # Keys are paths or globs relative to the directory holding the file ('*'
 # may cross '/'; a key without '/' also matches a file's name alone).

@@ -43,7 +43,7 @@ Cell `1` expands to `HEART` whether the slot is read across or down. The declare
 
 Rebus key expands to a single non-letter character (often punctuation or a math symbol). Doesn't conflict with the spec — it's just an unusual choice of expansion.
 
-**Example: `gxd/avclub/2017/avc2017-11-01.xd`** — themed "Let's Roll":
+**Example: `gxd/avcx/2017/avc2017-11-01.xd`** — themed "Let's Roll":
 
 ```
 Rebus: 1=/

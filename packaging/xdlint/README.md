@@ -37,7 +37,7 @@ work. Say why next to each entry:
 
     [per-file-ignores]
     # every T is left out of the grid; the answers include the T's
-    "avclub/2014/avc2014-05-07.xd" = ["XD006", "XD007"]
+    "avcx/2014/avc2014-05-07.xd" = ["XD006", "XD007"]
 
 Keys are paths or globs relative to the folder holding `.xdlint.toml` (`*`
 may cross `/`; a key without `/` also matches a file name on its own).
