@@ -95,10 +95,10 @@ licenses or weakens it. For most of the corpus we hold no licence. We keep
 the puzzles privately for research, and publish only data that cannot
 rebuild a puzzle, in the belief that both are lawful; no court has said so,
 and we have not asked one. A rights holder who disagrees should tell us
-rather than wonder: we remove puzzles on request (above), and we keep a
-record of each publication we have told what we hold. Anyone who receives
-data from us is responsible for their own use of it. Our terms say what we
-ask of you; they are not advice about what the law allows. **[proposed]**
+rather than wonder: we remove puzzles on request (above). Anyone who
+receives data from us is responsible for their own use of it. Our terms say
+what we ask of you; they are not advice about what the law allows.
+**[proposed]**
 
 **Accuracy.** The puzzles were converted from many sources over many years:
 publishers' files, solvers' downloads, scanned pages read by OCR, and
