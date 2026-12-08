@@ -2,8 +2,8 @@
 
 Home of the corpus: https://centuryarcade.org/xd/
 
-The xd Crossword Corpus is the world's largest collection of crossword puzzles, with more than 160,000 published crosswords
-from over 160 publications (as of November 2026), from 1913 to today, kept in a plain-text format for
+The xd Crossword Corpus is the world's largest collection of crossword puzzles, with more than 180,000 published crosswords
+from over 160 publications (as of December 2026), from 1913 to today, kept in a plain-text format for
 research and preservation. Every puzzle is stored as one [`.xd` file](https://github.com/century-arcade/xdformat/blob/master/doc/xd-format.md)
 holding its grid, clues, answers and publication details, together with a record
 of where it came from for nearly every puzzle.
