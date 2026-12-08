@@ -45,7 +45,7 @@ Complete puzzles that are out of copyright:
   published them on the belief that the Times had not renewed; the
   maintainers are deciding what to do with that release. **[proposed]**
 
-Anyone can download them, from GitHub releases and Hugging Face.
+Anyone can download them, from GitHub releases.
 
 ### (b) Public derived data
 
@@ -61,8 +61,7 @@ Anyone can download them, from GitHub releases and Hugging Face.
 - **Grid statistics**: size, block count, word count and word lengths,
   without the grid itself. **[proposed]**
 
-Anyone can download them, today from [xd.saul.pw/data](https://xd.saul.pw/data),
-and from Hugging Face and Kaggle once they are set up.
+Anyone can download them, today from [xd.saul.pw/data](https://xd.saul.pw/data).
 
 ### (c) Gated
 
@@ -77,11 +76,10 @@ Samples of full modern puzzles (see "Samples" in [ACCESS.md](ACCESS.md)).
   publication, a date-split benchmark (older puzzles for training, recent
   ones for testing), and larger samples. **[proposed]**
 
-These are published on Hugging Face as gated datasets: each person asks, a
-maintainer approves them by name, and the [ACCESS.md](ACCESS.md) terms
-apply, including the rule against delivering puzzles to solvers. This is
-the same process as a request by email, with a form, and hobbyists apply the
-same way as researchers. **[proposed]**
+These are available on request: each person asks, a maintainer approves
+them by name, and the [ACCESS.md](ACCESS.md) terms apply, including the
+rule against delivering puzzles to solvers. Hobbyists ask the same way as
+researchers. **[proposed]**
 
 The full corpus is not a dataset. It stays available only by direct
 arrangement under [ACCESS.md](ACCESS.md).
@@ -110,11 +108,6 @@ answers beyond the first across and down, used as a grid hash. **[practice]**
 
 ## Where and how
 
-- **Hugging Face**, under the
-  [`century-arcade`](https://huggingface.co/century-arcade) organization,
-  holds tiers (a), (b) and the gated tier (c). **[proposed]**
-- **Kaggle**, equally, holds tier (b): the same snapshots with the same card
-  text, published at the same time as on Hugging Face. **[proposed]**
 - **Snapshots, not streams.** Datasets are versioned snapshots, published
   quarterly, not rebuilt nightly, so that a result can name the version it
   used. **[proposed]**

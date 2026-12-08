@@ -30,7 +30,7 @@ The tiers are those of [DATASETS.md](DATASETS.md).
   that it be used for research, analysis, tools and solving, not to build
   systems that generate crosswords or clues for publication, and that the
   corpus be cited. We attach these terms to the data as signals: fields on
-  the Hugging Face dataset card, and machine-readable training opt-outs
+  each dataset card, and machine-readable training opt-outs
   where the venue supports them. They are terms we ask people to honor, not
   locks. **[proposed]**
 - **Gated samples and the full corpus.** The terms in

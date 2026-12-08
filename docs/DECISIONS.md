@@ -4,6 +4,15 @@ A dated log of decisions about the corpus and its policies, newest first. One
 entry per decision: what was decided, and why, in a few lines. Earlier
 decisions live in the corpus repository's commit history and merge requests.
 
+## 2026-12-08
+
+- **Hugging Face and Kaggle are postponed.** The plan of 2026-11-06 to
+  publish datasets on Hugging Face and Kaggle is on hold until we have
+  reviewed it more thoroughly. Meanwhile public derived data stays at
+  xd.saul.pw/data, the public-domain sets stay in GitHub releases, and
+  samples of modern puzzles are available on request under
+  [ACCESS.md](ACCESS.md). See [DATASETS.md](DATASETS.md).
+
 ## 2026-11-06
 
 - **The project home moves into the xd repository.** The policy documents
