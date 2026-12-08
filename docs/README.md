@@ -91,7 +91,8 @@ Open an issue in [this repository](https://github.com/century-arcade/xd), or fin
 
 We thank the following individuals for their contributions to the xd Crossword Corpus:
 
-Barry Haldiman, [Roy Leban](https://royleban.com/), Quiara Vasquez, [Mike Selinker](https://www.selinker.com/), [Alex Boisvert](https://alexboisvert.com/),
-[jmviz](https://github.com/jmviz), Daniel Kirkdorffer, Evan Birnholz, Alex Bajcz, [Enrique Henestroza Anguiano](https://datalexic.com/), David Steinberg, Ben Tausig, and Ben Zimmer.
+Barry Haldiman, [Roy Leban](https://royleban.com/), [Quiara Vasquez](https://qv.neocities.org/), [Mike Selinker](https://www.selinker.com/), [Alex Boisvert](https://alexboisvert.com/),
+[jmviz](https://github.com/jmviz), Daniel Kirkdorffer, Evan Birnholz, Alex Bajcz, [Enrique Henestroza Anguiano](https://datalexic.com/), David Steinberg, Ben Tausig, 
+[Ben Zimmer](https://benzimmer.com/), and [Patti Varol](https://www.pattivarol.com/).
 
 Additionally we'd like to thank David Steinberg, Jim Horne, and the whole team behind [Pre-Shortzian Puzzle Project](http://www.preshortzianpuzzleproject.com/) for inspiring our project.
