@@ -6,11 +6,12 @@ decisions live in the corpus repository's commit history and merge requests.
 
 ## 2026-12-08
 
-- **No Hugging Face or Kaggle.** The dataset venues planned on 2026-11-06 are
-  dropped: there is no `century-arcade` organization on Hugging Face and no
-  Kaggle copy. Public derived data stays at xd.saul.pw/data, the public-domain
-  sets stay in GitHub releases, and samples of modern puzzles are available
-  on request under [ACCESS.md](ACCESS.md). See [DATASETS.md](DATASETS.md).
+- **Hugging Face and Kaggle are postponed.** The plan of 2026-11-06 to
+  publish datasets on Hugging Face and Kaggle is on hold until we have
+  reviewed it more thoroughly. Meanwhile public derived data stays at
+  xd.saul.pw/data, the public-domain sets stay in GitHub releases, and
+  samples of modern puzzles are available on request under
+  [ACCESS.md](ACCESS.md). See [DATASETS.md](DATASETS.md).
 
 ## 2026-11-06
 
