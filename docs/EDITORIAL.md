@@ -28,8 +28,8 @@ Each convention below is marked:
    puzzle from any source should yield the same grid, clues and headers,
    byte for byte (see
    CONTRIBUTING.md, "Versions of a puzzle"
-   for what to do when they don't). The notes are the exception
-   **[practice]**: they carry
+   for what to do when they don't). The notes and `Errata:` are the
+   exception **[practice]**: they carry
    what a reader needs to know about the puzzle (text published with it,
    errata, corrections to what was published), so two otherwise identical
    files can differ there. Where a puzzle came from and how it was made
@@ -44,11 +44,11 @@ Each convention below is marked:
    that, whoever made the mistake.
 3. **Corrections that change what was published are noted; bookkeeping is
    not.** **[practice]** When the `.xd` corrects an answer or grid letter the
-   publisher got wrong, or applies published errata, the notes say what was
-   published and what it became. Fixes to our own copy (transfer damage, a
-   better scan, markup) and typo fixes in clue text are recorded only in the
-   commit that makes them (see CONTRIBUTING.md, "Editing puzzles already in
-   the corpus").
+   publisher got wrong, or applies published errata, its `Errata:` header
+   says what was published and what it became (see "Errata"). Fixes to our
+   own copy (transfer damage, a better scan, markup) and typo fixes in clue
+   text are recorded only in the commit that makes them (see
+   CONTRIBUTING.md, "Editing puzzles already in the corpus").
 4. **The originals are never edited.** **[established]** Fixes go in the `.xd`
    files (or `overrides.tsv`). Files in a source archive stay exactly as they were
    received.
@@ -336,8 +336,8 @@ CONTRIBUTING.md, "xdids" and
   the source archive's `NOTES.md` (for a grid we solved, there's no answer
   file), not in the notes.
   A key letter that its clue and crossings rule out (HOUST for HOUSE) is
-  corrected, with a note (see "Notes"): otherwise the answer is lost to
-  anyone searching for it, and so is its link to its clue.
+  corrected, and `Errata:` says so (see "Errata"): otherwise the answer is
+  lost to anyone searching for it, and so is its link to its clue.
 - **A square nothing decides.** When both crossing clues allow more than one
   letter and nothing in the puzzle settles it, the square can hold both, as
   a Schrödinger rebus cell (see
@@ -351,27 +351,15 @@ The spec's free-form final section (Section 4) holds the notes. Some imports
 use a `Notes:` header instead. **[practice]** Section 4 is preferred, and is an
 open question for the corpus.
 
-- **A one-line editorial note goes in a `Notes:` header:** a sentence from
-  the contributor saying why a header differs from the page, such as a
-  corrected number or date ("Printed as No. 155, a misprint: this is No.
-  156."), or a number given to a puzzle printed without one. Text printed
-  with the puzzle, and longer notes, go in Section 4. **[proposed]**
+Solving software can show the notes before the solve, so they never give
+an answer away. **[proposed]** Corrections and errata go in `Errata:` (see
+"Errata").
 
 What goes in the notes: **[practice]**
 
 - Text published with the puzzle: instructions, the theme or meta
   explanation, an introduction, a subtitle, a clue with no entry, a blank clue
   that is the joke.
-- A correction to an answer or grid letter the publisher got wrong: what
-  was published, when, and what it became. For example: "The answer key for
-  this puzzle, printed in the December 25, 1926 issue, gave 17 Across as RE
-  (and so 2 Down as EMEERS), presumably in error."
-- Errata the outlet or author published for the puzzle, quoted, with their
-  date, and whether they have been made in this file, including errata that
-  say the puzzle can't be solved as published. Errata that only fix a clue
-  typo can instead be applied quietly, like any typo fix (see
-  CONTRIBUTING.md, "Editing puzzles already in
-  the corpus").
 - How something the format can't express was represented: renumbered clues,
   marked squares turned into blocks or rebus cells.
 - For a picture clue, what the picture showed. This can also go in the clue
@@ -379,6 +367,7 @@ What goes in the notes: **[practice]**
 
 What does not go in the notes:
 
+- Corrections and errata. These go in `Errata:`.
 - Where the puzzle came from and how it was made: download details, OCR
   caveats, who found the answers, review history, credit for whoever typed
   or converted the puzzle ("Litzed by ..."). These go in receipts and
@@ -388,6 +377,38 @@ What does not go in the notes:
   updated, with no errata. These are recorded in git (see "Principles").
 - Things published near the puzzle that aren't part of it: prize and payment
   notices, advertisements.
+
+## Errata
+
+**[proposed]** An `Errata:` header records where the file differs from what
+was published, and the outlet's own errata. It's a gxd convention, not part
+of the xd spec: an extra header, which the spec allows. Unlike the notes, it
+can give answers away, so software that shows it should do so only after
+the solve. It was split from the notes in 2026-12 (gxd !595); files from
+before then carry these in their notes.
+
+The header is one line. A file with more than one item puts them in the same
+line, one sentence or quotation after another.
+
+What goes in `Errata:`:
+
+- A correction to an answer or grid letter the publisher got wrong: what
+  was published, when, and what it became. For example: "The answer key for
+  this puzzle, printed in the December 25, 1926 issue, gave 17 Across as RE
+  (and so 2 Down as EMEERS), presumably in error."
+- An answer the publisher got wrong that can't be corrected without
+  changing the grid around it, so it stays as published: what it is and
+  what was meant ("As published, 22-Down is JOHNM; the director is Jon M.
+  Chu.").
+- Errata the outlet or author published for the puzzle, quoted, with their
+  date, and whether they have been made in this file, including errata that
+  say the puzzle can't be solved as published. Errata that only fix a clue
+  typo can instead be applied quietly, like any typo fix (see
+  CONTRIBUTING.md, "Editing puzzles already in
+  the corpus").
+- Why a header differs from the page, such as a corrected number or date
+  ("Printed as No. 155, a misprint: this is No. 156."), or a number given
+  to a puzzle printed without one.
 
 ## Incomplete puzzles
 
@@ -431,10 +452,12 @@ Which puzzles we collect is in [COLLECTION.md](COLLECTION.md).
   checked shelf by shelf, it is not a rule yet.
 - **`Notes:` header or Section 4.** About 2,600 files use a `Notes:` header,
   because `puz2xd` writes a `.puz` file's notes there and `xdfile.py` lists
-  `notes` as a known header. Section 4 is preferred, except for a one-line
-  editorial note (see "Notes"). If Section 4 is standard, the
-  converters change for new files, and existing files get a header sweep in a
-  separate MR.
+  `notes` as a known header. Section 4 is preferred. If Section 4 is
+  standard, the converters change for new files, and existing files get a
+  header sweep in a separate MR.
+- **Corrections in older notes.** Files from before `Errata:` (see
+  "Errata") carry corrections and errata in their notes, where they can
+  give answers away. Moving them is a sweep of its own, shelf by shelf.
 - **Puzzles revised in place.** An outlet whose archive serves only the
   rewritten text under the original date (for example Daily Pop). The
   proposed `Text-As-Of:` header is xdformat issue 16. "Versions of a puzzle"

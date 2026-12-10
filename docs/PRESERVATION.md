@@ -56,7 +56,7 @@ Two things, in order of importance:
   provenance, unless removed under the rule below.
 - The original source files are kept as received.
 - Changes to puzzles are recorded in history and, where they change an
-  answer or apply errata, explained in the puzzle's notes (see [EDITORIAL.md](EDITORIAL.md)).
+  answer or apply errata, explained in the puzzle's `Errata:` header (see [EDITORIAL.md](EDITORIAL.md#errata)).
 - The corpus can be handed over whole at any time: a clone of the repository
   and a copy of the source archives are everything there is.
 - We assess our own preservation capability once a year, publish the result in
