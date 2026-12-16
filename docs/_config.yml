@@ -1,4 +1,4 @@
-# GitHub Pages site for the xd Crossword Corpus: https://centuryarcade.org/xd/
+# GitHub Pages site for the xd Crossword Corpus: https://century-arcade.org/xd/
 #
 # README.md is the front page (jekyll-readme-index, on by default on GitHub
 # Pages), and every other .md file is published as .html with its relative
@@ -9,7 +9,7 @@ title: The xd Crossword Corpus
 description: >-
   More than 180,000 published crosswords from over 160 publications, 1913 to
   today, kept in plain text for research and preservation.
-url: https://centuryarcade.org
+url: https://century-arcade.org
 baseurl: /xd
 lang: en-US
 theme: jekyll-theme-primer

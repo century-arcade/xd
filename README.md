@@ -1,8 +1,8 @@
 # xd
 
-[![tests](https://img.shields.io/github/actions/workflow/status/century-arcade/xd/ci.yml?branch=master&label=tests)](https://github.com/century-arcade/xd/actions/workflows/ci.yml) [![pages](https://img.shields.io/github/actions/workflow/status/century-arcade/xd/pages%2Fpages-build-deployment?branch=master&label=pages)](https://github.com/century-arcade/xd/actions/workflows/pages/pages-build-deployment) [![pypi xdlint](https://img.shields.io/pypi/v/xdlint?label=pypi%20xdlint)](https://pypi.org/project/xdlint/) [![pipeline](https://img.shields.io/endpoint?url=https://status.centuryarcade.org/badge.json)](https://status.centuryarcade.org/)
+[![tests](https://img.shields.io/github/actions/workflow/status/century-arcade/xd/ci.yml?branch=master&label=tests)](https://github.com/century-arcade/xd/actions/workflows/ci.yml) [![pages](https://img.shields.io/github/actions/workflow/status/century-arcade/xd/pages%2Fpages-build-deployment?branch=master&label=pages)](https://github.com/century-arcade/xd/actions/workflows/pages/pages-build-deployment) [![pypi xdlint](https://img.shields.io/pypi/v/xdlint?label=pypi%20xdlint)](https://pypi.org/project/xdlint/) [![pipeline](https://img.shields.io/endpoint?url=https://status.century-arcade.org/badge.json)](https://status.century-arcade.org/)
 
-This repository is the home of the xd Crossword Corpus project: its site is https://centuryarcade.org/xd/, and its policy documents (access, collection, editorial, datasets, preservation, governance) are in [`docs/`](docs/).
+This repository is the home of the xd Crossword Corpus project: its site is https://century-arcade.org/xd/, and its policy documents (access, collection, editorial, datasets, preservation, governance) are in [`docs/`](docs/).
 
 The xd project includes a [text format for crossword puzzles](https://github.com/century-arcade/xdformat/blob/master/doc/xd-format.md) and a pipeline for downloading, parsing, analyzing puzzles, and producing the website and released data at [xd.saul.pw](https://xd.saul.pw).
 
