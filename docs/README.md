@@ -1,6 +1,6 @@
 # The xd Crossword Corpus
 
-Home of the corpus: https://centuryarcade.org/xd/
+Home of the corpus: https://century-arcade.org/xd/
 
 The xd Crossword Corpus is the world's largest collection of crossword puzzles, with more than 180,000 published crosswords
 from over 160 publications (as of December 2026), from 1913 to today, kept in a plain-text format for
@@ -74,7 +74,7 @@ are welcome too; see the end of that page.
 If you publish research or results that use the corpus, please cite it:
 
 > Pwanson, Saul and DeJarnatt, Alex. (2026). *The xd Crossword Corpus.*
-> Century Arcade. https://centuryarcade.org/xd/
+> Century Arcade. https://century-arcade.org/xd/
 
 Use the year the corpus was accessed. Earlier work cited it as
 "Pwanson, Saul. (2019). xd Crossword Corpus. http://xd.saul.pw"; that is the

@@ -4,6 +4,14 @@ A dated log of decisions about the corpus and its policies, newest first. One
 entry per decision: what was decided, and why, in a few lines. Earlier
 decisions live in the corpus repository's commit history and merge requests.
 
+## 2026-12-16
+
+- **The site moves to century-arcade.org.** Saul has registered
+  century-arcade.org, the address we wanted on 2026-11-06, so the Century
+  Arcade site and this one move there: https://century-arcade.org/xd/.
+  centuryarcade.org stays registered and redirects to the new addresses.
+  Email at centuryarcade.org is unchanged.
+
 ## 2026-12-08
 
 - **Hugging Face and Kaggle are postponed.** The plan of 2026-11-06 to
