@@ -67,11 +67,10 @@ Anyone can download them, today from [xd.saul.pw/data](https://xd.saul.pw/data).
 
 Samples of full modern puzzles (see "Samples" in [ACCESS.md](ACCESS.md)).
 
-- **A random sample of 1,000 puzzles**, drawn across the whole corpus, with
-  full `.xd` content. It is fixed and versioned: the same puzzles every
-  time, so results can be compared. A researcher building a crossword
-  solver already has it.
-  **[practice]**
+- **A random sample of about 1,000 puzzles**, drawn across every
+  publication and decade from 1965 to 2019, with full `.xd` content. It is
+  fixed and versioned: the same puzzles every time, so results can be
+  compared. The first version is `random1000-2026-12`. **[practice]**
 - Variations can follow on request: a sample stratified by decade or by
   publication, a date-split benchmark (older puzzles for training, recent
   ones for testing), and larger samples. **[proposed]**
