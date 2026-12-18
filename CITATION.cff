@@ -5,6 +5,7 @@ type: dataset
 authors:
   - family-names: Pwanson
     given-names: Saul
+    orcid: "https://orcid.org/0009-0003-3942-5575"
   - family-names: DeJarnatt
     given-names: Alex
     orcid: "https://orcid.org/0009-0009-4191-0434"
