@@ -187,7 +187,9 @@ the person has left behind (below).
   - a website or handle printed as the whole credit:
     `www.brendanemmettquigley.com`. A site that credits people by the name
     they choose there prints handles, even ones that look like first names:
-    Puzzmo's `brooke`, `rafa` and `Ann`;
+    Puzzmo's `brooke`, `rafa` and `Ann`. This is for a handle that's only the
+    site's way of showing an account. A handle the person publishes under at
+    other outlets too is a pen name (below);
   - a publication's own way of crediting someone: Newsday's `S.N.` for
     Stanley Newman;
   - a joke byline, when it's clear who made the puzzle: a person playing on
@@ -214,7 +216,11 @@ the person has left behind (below).
 - **Kept as printed** (no `Byline:` needed unless the byline says more):
   - a pen name or house name: `Anna Gram`, `Thomas Joseph`. It's a name used
     across many puzzles, not a one-off joke: the credit the person or
-    publisher chose. The names tables say who is behind it;
+    publisher chose. The names tables say who is behind it. A handle or
+    nickname the person uses as a byline at more than one outlet is a pen
+    name too: `Escher` (Hunter Murphy) on Gridlocked and Crosshare, `Cap'n
+    Rick` (Rick Kennedy) on his own Crosshare puzzles and in other
+    constructors' co-credits;
   - an earlier name the person published under and doesn't disown, such as a
     maiden name: `Margaret Petherbridge`, not rewritten to Margaret Farrar. A
     `former` row in the names tables links the two. A spelling of the earlier
