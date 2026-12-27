@@ -37,17 +37,19 @@ Each convention below is marked:
    the source archive's `NOTES.md`. They
    don't go in the `.xd`.
 2. **The puzzle as the publisher meant it.** **[practice]** The clues, grid
-   and headings are the publisher's. Obvious mistakes (a typo, a misprinted
+   and headings are the publisher's. Obvious mistakes (a stray space, a misprinted
    answer letter, damage in transfer) are corrected to what was meant;
    anything the publisher did on purpose (wordplay, a gimmick) stays.
    The corpus favors intent: where it's clear what was meant, correct to
-   that, whoever made the mistake.
+   that, whoever made the mistake. The words of a clue are the exception
+   **[proposed]**: they stay as published, and a correction goes on a line of
+   its own (see "Clues and grid").
 3. **Corrections that change what was published are noted; bookkeeping is
    not.** **[practice]** When the `.xd` corrects an answer or grid letter the
    publisher got wrong, or applies published errata, its `Errata:` header
    says what was published and what it became (see "Errata"). Fixes to our
-   own copy (transfer damage, a better scan, markup) and typo fixes in clue
-   text are recorded only in the commit that makes them (see
+   own copy (transfer damage, a better scan, markup) and whitespace and
+   typography fixes in clue text are recorded only in the commit that makes them (see
    CONTRIBUTING.md, "Editing puzzles already in the corpus").
 4. **The originals are never edited.** **[established]** Fixes go in the `.xd`
    files (or `overrides.tsv`). Files in a source archive stay exactly as they were
@@ -298,8 +300,24 @@ CONTRIBUTING.md, "xdids" and
 
 ## Clues and grid
 
-- **Clues are the publisher's text**, with obvious typos corrected and no
-  "[sic]" or other annotations in the clue. **[practice]**
+- **Clues are the publisher's text**, with no "[sic]" or other annotations
+  in the clue. **[practice]** Whitespace and typography are corrected; the
+  words stay as published, mistakes included. **[proposed]**
+- **A slip in a clue's words is corrected on a `^Corrected:` line** right
+  after the clue. **[proposed]**
+
+      A35. Some wallet-friendly roadside accomodations ~ ECONOLODGES
+      A35 ^Corrected: Some wallet-friendly roadside accommodations
+
+  - It gives the whole clue as it was meant to read, with every slip in it
+    put right, and no answer.
+  - It's for misspellings, missing or doubled words, and references to the
+    wrong clue. It's not for facts, loose definitions or style: a clue that's
+    wrong about the world stays as published, with nothing added.
+    CONTRIBUTING.md, "Corrected clues", has the details.
+  - It comes before any other `^` lines the clue has.
+  - It's a gxd convention that uses the spec's clue metadata. Software that
+    doesn't know the key shows the clue as published.
 - **Standard numbering.** Clues are numbered by the xd format's rules. If the
   publisher numbered differently, the notes say how, whether by an older
   numbering style or by an editorial error (a number in the wrong square, a
@@ -373,7 +391,7 @@ What does not go in the notes:
   or converted the puzzle ("Litzed by ..."). These go in receipts and
   the source archive's `NOTES.md`.
 - Fixes to our own copy (transfer damage, a better scan, a redownload,
-  markup), typo fixes in clue text, and a bare notice that the puzzle was
+  markup), whitespace and typography fixes in clue text, and a bare notice that the puzzle was
   updated, with no errata. These are recorded in git (see "Principles").
 - Things published near the puzzle that aren't part of it: prize and payment
   notices, advertisements.
@@ -403,8 +421,7 @@ What goes in `Errata:`:
 - Errata the outlet or author published for the puzzle, quoted, with their
   date, and whether they have been made in this file, including errata that
   say the puzzle can't be solved as published. Errata that only fix a clue
-  typo can instead be applied quietly, like any typo fix (see
-  CONTRIBUTING.md, "Editing puzzles already in
+  typo can instead go on a `^Corrected:` line (see CONTRIBUTING.md, "Editing puzzles already in
   the corpus").
 - Why a header differs from the page, such as a corrected number or date
   ("Printed as No. 155, a misprint: this is No. 156."), or a number given
