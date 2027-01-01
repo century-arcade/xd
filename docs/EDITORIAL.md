@@ -42,7 +42,7 @@ Each convention below is marked:
    anything the publisher did on purpose (wordplay, a gimmick) stays.
    The corpus favors intent: where it's clear what was meant, correct to
    that, whoever made the mistake. The words of a clue are the exception
-   **[proposed]**: they stay as published, and a correction goes on a line of
+   **[established]**: they stay as published, and a correction goes on a line of
    its own (see "Clues and grid").
 3. **Corrections that change what was published are noted; bookkeeping is
    not.** **[practice]** When the `.xd` corrects an answer or grid letter the
@@ -93,6 +93,8 @@ Each convention below is marked:
     Flights of Fancy"), the title is the name ("Flights of Fancy") and the
     series number goes in `Number:`.
   - A subtitle or tagline goes in the notes.
+  - Its words and capitals stay as published, misspellings included. Only
+    whitespace and typography are corrected. **[established]**
   - When the puzzle has no name, the series heading is the title ("Judge's
     Crossword Puzzle No. 67").
   - When the puzzle has no name and the outlet prints no series heading, the
@@ -302,9 +304,9 @@ CONTRIBUTING.md, "xdids" and
 
 - **Clues are the publisher's text**, with no "[sic]" or other annotations
   in the clue. **[practice]** Whitespace and typography are corrected; the
-  words stay as published, mistakes included. **[proposed]**
+  words and capitals stay as published, mistakes included. **[established]**
 - **A slip in a clue's words is corrected on a `^Corrected:` line** right
-  after the clue. **[proposed]**
+  after the clue. **[established]**
 
       A35. Some wallet-friendly roadside accomodations ~ ECONOLODGES
       A35 ^Corrected: Some wallet-friendly roadside accommodations
